@@ -21,20 +21,20 @@ if (-not $InnoSetupCompiler -or -not (Test-Path -LiteralPath $InnoSetupCompiler)
 }
 
 & (Join-Path $PSScriptRoot 'build-release.ps1') -Configuration $Configuration -SkipTests:$SkipTests
-[xml]$appProject = Get-Content -LiteralPath (Join-Path $projectRoot 'src\AnotherSurface.App\AnotherSurface.App.csproj')
+[xml]$appProject = Get-Content -LiteralPath (Join-Path $projectRoot 'src\Darakseom.App\Darakseom.App.csproj')
 $version = $appProject.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 $staging = Join-Path $projectRoot ('.work\tmp\installer-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 $installerOutput = Join-Path $projectRoot 'artifacts\installers'
 
 # Publish with the runtime and build options together: this is an offline installer.
-dotnet publish (Join-Path $projectRoot 'src\AnotherSurface.App\AnotherSurface.App.csproj') `
+dotnet publish (Join-Path $projectRoot 'src\Darakseom.App\Darakseom.App.csproj') `
     -c $Configuration -r win-x64 --self-contained true -o $staging `
     --disable-build-servers -m:1 /p:CopyOutputSymbolsToPublishDirectory=false /p:DebugType=None
 if ($LASTEXITCODE -ne 0) { throw '설치본 게시에 실패했습니다.' }
-foreach ($required in @('AnotherSurface.exe', 'AnotherSurface.dll', 'coreclr.dll', 'hostfxr.dll', 'PresentationFramework.dll')) {
+foreach ($required in @('Darakseom.exe', 'Darakseom.dll', 'coreclr.dll', 'hostfxr.dll', 'PresentationFramework.dll')) {
     if (-not (Test-Path -LiteralPath (Join-Path $staging $required))) { throw "설치 파일 누락: $required" }
 }
-if (Get-ChildItem -LiteralPath $staging -Recurse -File | Where-Object Name -Match 'AnotherSurface\.Tests|testhost|xunit|Renderer\.Native|WebView2') {
+if (Get-ChildItem -LiteralPath $staging -Recurse -File | Where-Object Name -Match 'Darakseom\.Tests|testhost|xunit|Renderer\.Native|WebView2') {
     throw '개발용 파일이나 구형 렌더러가 설치본에 포함되었습니다.'
 }
 if (@(Get-ChildItem -LiteralPath (Join-Path $staging 'Assets\Stickers') -File).Count -ne 25) {
@@ -56,7 +56,7 @@ $files = @(Get-ChildItem -LiteralPath $staging -Recurse -File | ForEach-Object {
 
 & $InnoSetupCompiler "/DAppVersion=$version" "/DPublishDir=$staging" "/DInstallerOutputDir=$installerOutput" (Join-Path $PSScriptRoot 'installer.iss')
 if ($LASTEXITCODE -ne 0) { throw '설치 EXE 빌드에 실패했습니다.' }
-$installer = Join-Path $installerOutput "AnotherSurface-$version-Setup-x64.exe"
+$installer = Join-Path $installerOutput "Darakseom-$version-Setup-x64.exe"
 if (-not (Test-Path -LiteralPath $installer)) { throw '생성된 설치 EXE가 없습니다.' }
 Write-Output "Installer verified: $installer"
 Write-Output "SHA256: $((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash)"

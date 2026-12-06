@@ -13,22 +13,23 @@
 
 [Setup]
 AppId={{{#ProductGuid}}
-AppName=Another Surface
+AppName=Darakseom
 AppVersion={#AppVersion}
 AppPublisher=JellytoCodes
-AppPublisherURL=https://github.com/JellytoCodes/another-surface
-DefaultDirName={localappdata}\Programs\Another Surface
-DefaultGroupName=Another Surface
+AppPublisherURL=https://github.com/JellytoCodes/Darakseom
+DefaultDirName={localappdata}\Programs\Darakseom
+DefaultGroupName=Darakseom
+UsePreviousGroup=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputDir={#InstallerOutputDir}
-OutputBaseFilename=AnotherSurface-{#AppVersion}-Setup-x64
-SetupIconFile=..\src\AnotherSurface.App\Assets\Brand\another-surface-app.ico
-UninstallDisplayIcon={app}\AnotherSurface.exe
-SetupMutex=Local\AnotherSurface.Setup
+OutputBaseFilename=Darakseom-{#AppVersion}-Setup-x64
+SetupIconFile=..\src\Darakseom.App\Assets\Brand\darakseom-app.ico
+UninstallDisplayIcon={app}\Darakseom.exe
+SetupMutex=Local\Darakseom.Setup,Local\AnotherSurface.Setup
 CloseApplications=no
 RestartApplications=no
 Compression=lzma2
@@ -52,9 +53,9 @@ WelcomeFontName={#FontFace}
 [Messages]
 ClickNext=
 ClickFinish=
-SetupAppTitle=Another Surface
+SetupAppTitle=Darakseom
 SetupWindowTitle=%1
-UninstallAppTitle=Another Surface
+UninstallAppTitle=Darakseom
 UninstallAppFullTitle=%1
 WelcomeLabel1=[name]
 FinishedHeadingLabel=[name]
@@ -70,7 +71,7 @@ korean.InstallVersion=버전 {#AppVersion} 설치
 korean.RemoveApp=제거
 korean.RepairHint=제거 파일이 없습니다. 먼저 다시 설치해 주세요.
 korean.RemoveError=제거 프로그램을 열 수 없습니다.
-korean.CloseApp=작업 표시줄의 트레이에서 Another Surface를 종료한 뒤 다시 시도해 주세요.
+korean.CloseApp=작업 표시줄의 트레이에서 Darakseom을 종료한 뒤 다시 시도해 주세요.
 english.ManageVersion=Installed version %1
 english.ManageUnknown=Installed version unknown
 english.TargetVersion=Version to install: {#AppVersion}
@@ -79,27 +80,38 @@ english.InstallVersion=Install version {#AppVersion}
 english.RemoveApp=Uninstall
 english.RepairHint=The uninstaller is missing. Reinstall the app first.
 english.RemoveError=Could not open the uninstaller.
-english.CloseApp=Quit Another Surface from the system tray, then try again.
+english.CloseApp=Quit Darakseom from the system tray, then try again.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "..\src\AnotherSurface.Windows\Assets\Fonts\{#FontFile}"; Flags: dontcopy
+Source: "..\src\Darakseom.Windows\Assets\Fonts\{#FontFile}"; Flags: dontcopy
 Source: "installer-assets\install.ico"; Flags: dontcopy
 Source: "installer-assets\remove.ico"; Flags: dontcopy
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+Type: files; Name: "{app}\AnotherSurface.exe"; Check: ReusingPreviousInstallDir
+Type: files; Name: "{app}\AnotherSurface.dll"; Check: ReusingPreviousInstallDir
+Type: files; Name: "{app}\AnotherSurface.Core.dll"; Check: ReusingPreviousInstallDir
+Type: files; Name: "{app}\AnotherSurface.Windows.dll"; Check: ReusingPreviousInstallDir
+Type: files; Name: "{app}\AnotherSurface.deps.json"; Check: ReusingPreviousInstallDir
+Type: files; Name: "{app}\AnotherSurface.runtimeconfig.json"; Check: ReusingPreviousInstallDir
+Type: files; Name: "{app}\Assets\Brand\another-surface-dock-icon-v3.png"; Check: ReusingPreviousInstallDir
+
 [Icons]
-Name: "{group}\Another Surface"; Filename: "{app}\AnotherSurface.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\Another Surface"; Filename: "{app}\AnotherSurface.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\Darakseom"; Filename: "{app}\Darakseom.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\Darakseom"; Filename: "{app}\Darakseom.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\AnotherSurface.exe"; Description: "{cm:LaunchProgram,Another Surface}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Darakseom.exe"; Description: "{cm:LaunchProgram,Darakseom}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{#ProductGuid}}_is1';
+  RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
+  StartupApprovedKey = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run';
   AppMutexName = 'Local\Vellume.Desktop.SingleInstance';
   BM_SETIMAGE = $F7;
   IMAGE_ICON = 1;
@@ -109,6 +121,7 @@ var
   InstallIcon, RemoveIcon: THandle;
   Uninstaller: String;
   LeavingForUninstall: Boolean;
+  PreviousInstallDir: String;
 
 function AddFontResourceEx(FileName: String; Flags: Cardinal; Reserved: NativeInt): Integer;
   external 'AddFontResourceExW@gdi32.dll stdcall';
@@ -117,9 +130,54 @@ function RemoveFontResourceEx(FileName: String; Flags: Cardinal; Reserved: Nativ
 
 function InitializeSetup: Boolean;
 begin
+  if RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', PreviousInstallDir) then begin
+    PreviousInstallDir := AddBackslash(PreviousInstallDir);
+    if not FileExists(PreviousInstallDir + 'AnotherSurface.exe') then PreviousInstallDir := '';
+  end;
   ExtractTemporaryFile('{#FontFile}');
   AddFontResourceEx(ExpandConstant('{tmp}\{#FontFile}'), $10, 0);
   Result := True;
+end;
+
+function ReusingPreviousInstallDir: Boolean;
+begin
+  Result := (PreviousInstallDir <> '') and
+    (CompareText(PreviousInstallDir, AddBackslash(ExpandConstant('{app}'))) = 0);
+end;
+
+procedure RemovePreviousShortcut(const Link: String);
+var
+  Shell, Shortcut: Variant;
+begin
+  if not FileExists(Link) then Exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Shortcut := Shell.CreateShortcut(Link);
+    if CompareText(Shortcut.TargetPath, PreviousInstallDir + 'AnotherSurface.exe') = 0 then
+      DeleteFile(Link);
+  except
+    Log('Could not inspect shortcut: ' + Link);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Command: String;
+  Approval: AnsiString;
+begin
+  if (CurStep <> ssPostInstall) or (PreviousInstallDir = '') then Exit;
+  { Silent upgrades must keep login startup working before the first launch. }
+  if RegQueryStringValue(HKCU, RunKey, 'Another Surface', Command) and
+     (CompareText(Command, '"' + PreviousInstallDir + 'AnotherSurface.exe" --windows-startup') = 0) then begin
+    if RegQueryBinaryValue(HKCU, StartupApprovedKey, 'Another Surface', Approval) and
+       not RegValueExists(HKCU, StartupApprovedKey, 'Darakseom') then
+      RegWriteBinaryValue(HKCU, StartupApprovedKey, 'Darakseom', Approval);
+    if RegWriteStringValue(HKCU, RunKey, 'Darakseom', ExpandConstant('"{app}\Darakseom.exe" --windows-startup')) then
+      RegDeleteValue(HKCU, RunKey, 'Another Surface');
+  end;
+  RemovePreviousShortcut(ExpandConstant('{autodesktop}\Another Surface.lnk'));
+  RemovePreviousShortcut(ExpandConstant('{autoprograms}\Another Surface\Another Surface.lnk'));
+  RemoveDir(ExpandConstant('{autoprograms}\Another Surface'));
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -254,9 +312,9 @@ var
 begin
   { Keep the media library and settings. Only remove autostart owned by this installation. }
   if CurUninstallStep = usUninstall then
-    if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Another Surface', Command) then
-      if CompareText(Command, ExpandConstant('"{app}\AnotherSurface.exe" --windows-startup')) = 0 then
-        RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Another Surface');
+    if RegQueryStringValue(HKCU, RunKey, 'Darakseom', Command) then
+      if CompareText(Command, ExpandConstant('"{app}\Darakseom.exe" --windows-startup')) = 0 then
+        RegDeleteValue(HKCU, RunKey, 'Darakseom');
 end;
 
 procedure DeinitializeUninstall;

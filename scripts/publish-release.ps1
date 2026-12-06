@@ -2,15 +2,15 @@ param([string]$InstallerPath, [switch]$ClearPreviousDescriptions)
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-[xml]$project = Get-Content -LiteralPath (Join-Path $repoRoot 'src\AnotherSurface.App\AnotherSurface.App.csproj')
+[xml]$project = Get-Content -LiteralPath (Join-Path $repoRoot 'src\Darakseom.App\Darakseom.App.csproj')
 $version = $project.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 $tag = "v$version"
-if (-not $InstallerPath) { $InstallerPath = Join-Path $repoRoot "artifacts\installers\AnotherSurface-$version-Setup-x64.exe" }
+if (-not $InstallerPath) { $InstallerPath = Join-Path $repoRoot "artifacts\installers\Darakseom-$version-Setup-x64.exe" }
 if (-not (Test-Path -LiteralPath $InstallerPath -PathType Leaf)) { throw '먼저 설치 EXE를 빌드하세요.' }
 if (git -C $repoRoot status --porcelain) { throw '변경 사항을 커밋한 뒤 릴리즈를 게시하세요.' }
 $head = (& git -C $repoRoot rev-parse HEAD).Trim()
 $name = [IO.Path]::GetFileName($InstallerPath)
-if ($name -ne "AnotherSurface-$version-Setup-x64.exe") { throw '설치 EXE 버전이 현재 소스와 다릅니다.' }
+if ($name -ne "Darakseom-$version-Setup-x64.exe") { throw '설치 EXE 버전이 현재 소스와 다릅니다.' }
 
 # Use the existing GitHub credential without printing it or writing it to disk.
 $env:GIT_TERMINAL_PROMPT = '0'
@@ -22,15 +22,15 @@ foreach ($line in $credentialLines) {
     if ($parts.Count -eq 2) { $credential[$parts[0]] = $parts[1] }
 }
 if (-not $credential.password) { throw 'GitHub 인증 정보를 찾을 수 없습니다.' }
-$headers = @{ Authorization = 'Bearer ' + $credential.password; 'User-Agent' = 'AnotherSurface-release'; Accept = 'application/vnd.github+json' }
-$api = 'https://api.github.com/repos/JellytoCodes/another-surface'
+$headers = @{ Authorization = 'Bearer ' + $credential.password; 'User-Agent' = 'Darakseom-release'; Accept = 'application/vnd.github+json' }
+$api = 'https://api.github.com/repos/JellytoCodes/Darakseom'
 $branch = Invoke-RestMethod -Uri "$api/branches/main" -Headers $headers
 if ($branch.commit.sha -ne $head) { throw '먼저 검증한 소스를 origin/main에 푸시하세요.' }
 $releases = @(Invoke-RestMethod -Uri "$api/releases?per_page=100" -Headers $headers)
 $release = $releases | Where-Object tag_name -EQ $tag | Select-Object -First 1
 if ($release -and -not $release.draft) { throw '이미 게시한 버전을 덮어쓰지 않습니다.' }
 if (-not $release) {
-    $payload = @{ tag_name = $tag; target_commitish = $head; name = "Another Surface $version"; body = ''; draft = $true; prerelease = $false }
+    $payload = @{ tag_name = $tag; target_commitish = $head; name = "Darakseom $version"; body = ''; draft = $true; prerelease = $false }
     $release = Invoke-RestMethod -Uri "$api/releases" -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes(($payload | ConvertTo-Json)))
 }
 $assets = @(Invoke-RestMethod -Uri "$api/releases/$($release.id)/assets" -Headers $headers)
