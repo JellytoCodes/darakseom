@@ -6,7 +6,7 @@
 - 프로젝트 구성: 개인 사이드 프로젝트
 - 개발 환경: C# · .NET 8 · WPF · Win32 · Media Foundation
 
-[자세히 보기](https://portfolio.jellytocodes.chatgpt.site/index.html?summary=another-surface#summary)
+[자세히 보기](https://portfolio.jellytocodes.chatgpt.site/index.html?summary=darakseom#summary)
 
 ## 참고
 
