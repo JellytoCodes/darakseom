@@ -23,7 +23,7 @@ foreach ($line in $credentialLines) {
 }
 if (-not $credential.password) { throw 'GitHub 인증 정보를 찾을 수 없습니다.' }
 $headers = @{ Authorization = 'Bearer ' + $credential.password; 'User-Agent' = 'Darakseom-release'; Accept = 'application/vnd.github+json' }
-$api = 'https://api.github.com/repos/JellytoCodes/Darakseom'
+$api = 'https://api.github.com/repos/JellytoCodes/darakseom'
 $branch = Invoke-RestMethod -Uri "$api/branches/main" -Headers $headers
 if ($branch.commit.sha -ne $head) { throw '먼저 검증한 소스를 origin/main에 푸시하세요.' }
 $releases = @(Invoke-RestMethod -Uri "$api/releases?per_page=100" -Headers $headers)

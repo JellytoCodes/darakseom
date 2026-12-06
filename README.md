@@ -11,7 +11,7 @@
 ## 참고
 
 - Windows 10 1809 이상 / Windows 11, x64에서 사용할 수 있습니다.
-- [설치 파일](https://github.com/JellytoCodes/Darakseom/releases/latest)의 Setup.exe를 실행하세요. .NET 실행 환경이 포함되어 있습니다.
+- [설치 파일](https://github.com/JellytoCodes/darakseom/releases/latest)의 Setup.exe를 실행하세요. .NET 실행 환경이 포함되어 있습니다.
 - 전체 화면 앱 감지에 따른 자동 일시정지는 지원하지 않으며, 영상 재생은 Windows 코덱 환경에 따라 달라질 수 있습니다.
 - 시스템 정보 위젯 배치 참고: [SysDash](https://github.com/marcopixel/SysDash)
 
